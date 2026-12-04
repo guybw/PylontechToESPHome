@@ -12,7 +12,7 @@ import pytest
 _PROTO = (
     pathlib.Path(__file__).resolve().parents[1]
     / "custom_components"
-    / "pylontech"
+    / "pylontech_esphome"
     / "protocol.py"
 )
 _spec = importlib.util.spec_from_file_location("pylontech_protocol", _PROTO)

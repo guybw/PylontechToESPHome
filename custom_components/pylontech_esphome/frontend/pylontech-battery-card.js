@@ -14,7 +14,7 @@
  */
 
 const CARD_VERSION = '1.0.0';
-const DOMAIN = 'pylontech';
+const DOMAIN = 'pylontech_esphome';
 const CARD_TAG = 'pylontech-battery-card';
 
 console.info(

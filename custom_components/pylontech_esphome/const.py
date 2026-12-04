@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from datetime import timedelta
 
-DOMAIN = "pylontech"
+DOMAIN = "pylontech_esphome"
 LOGGER = logging.getLogger(__package__)
 
 # config entry keys

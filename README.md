@@ -33,7 +33,7 @@ Pylontech Console <> RS232  <>  ESP (ESPHome serial_proxy) <> WiFi   <>   Home A
 The battery's Console port answers text commands (`pwrsys`, `pwr`, `bat`,
 `info`, `stat`, `data event` …). The ESP just passes the console through to
 Home Assistant using ESPHome's `serial_proxy`. The integration in
-`custom_components/pylontech/` does all the work. Because the ESP firmware has
+`custom_components/pylontech_esphome/` does all the work. Because the ESP firmware has
 no battery logic in it, you don't need to reflash it when the integration is
 updated.
 
@@ -160,9 +160,21 @@ GitHub sign-in it asks for).
 Installed it through HACS before? The 2026.11 update moves it into the
 Marketplace for you.
 
+**Upgrading from 0.5.x or earlier:** in 0.6.0 the integration's domain changed
+from `pylontech` to `pylontech_esphome` (so it can sit beside the other
+Pylontech integration in the catalog). Home Assistant treats it as a new
+integration, so:
+
+1. **Settings → Devices & services → Pylontech → Delete** the old entry.
+2. Update to 0.6.0 and restart. If `config/custom_components/pylontech/` is
+   still there, delete it and restart again.
+3. Add the integration again (Part 3). Entity IDs normally come back the same,
+   so dashboards keep working. Services are now
+   `pylontech_esphome.*`, so update any automations that call them.
+
 **Manual**
 
-Copy the `custom_components/pylontech/` folder from this repo into your Home
+Copy the `custom_components/pylontech_esphome/` folder from this repo into your Home
 Assistant `config/custom_components/` folder, then restart.
 
 ---
@@ -335,7 +347,7 @@ with the diagnostics download either way.
 
 ## Services
 
-**`pylontech.get_log`** — read the battery's on-device log (Developer Tools →
+**`pylontech_esphome.get_log`** — read the battery's on-device log (Developer Tools →
 Actions, or `response_variable:` in a script/automation).
 
 | Field | |
@@ -348,17 +360,17 @@ Each record: index, time, `time_valid`, pack V/I/T/SoC, state flags, decoded
 `power_events` / `bat_events` / `system_fault`, an **`alarm`** boolean, and a
 per-cell snapshot.
 
-**`pylontech.set_time`** — set the battery RTC (optional `datetime`, defaults to
+**`pylontech_esphome.set_time`** — set the battery RTC (optional `datetime`, defaults to
 now). The console's `time` command only accepts a **2-digit year**
 (`time <yy> <MM> <dd> <HH> <mm> <ss>`) — the form the OEM *BatteryView* tool
 uses. Only affects **future** log timestamps; the RTC otherwise loses time on a
 full power-down.
 
-**`pylontech.wake`** — send the 1200-baud wake frame a silent battery needs
+**`pylontech_esphome.wake`** — send the 1200-baud wake frame a silent battery needs
 after a full power-off, then switch back to 115200. Runs automatically after a
 few failed polls; this is the manual trigger.
 
-**`pylontech.start_balance`** / **`pylontech.stop_balance`** — run a force-balance
+**`pylontech_esphome.start_balance`** / **`pylontech_esphome.stop_balance`** — run a force-balance
 session. The BMS only balances cells at the top of the charge, so there is no
 battery command for this: you set the inverter to charge to 100 % and hold, and
 the integration times and scores the hold on the **Force balance** sensor:
@@ -387,7 +399,7 @@ silent on the 115200 console until they get a wake frame at **1200 baud**
 frame at first setup if the console is silent, and again after a few failed
 polls: it drops the console to 1200 baud via `serial_proxy`, sends the frame,
 switches back, and re-enters debug mode. You can also trigger it manually with
-the **`pylontech.wake`** service. The classic USB-serial-adapter-at-1200-baud
+the **`pylontech_esphome.wake`** service. The classic USB-serial-adapter-at-1200-baud
 method still works too.
 
 **"No data parsed" / the ESP log shows `>>>` lines but never `<<<`.** The ESP
@@ -440,7 +452,7 @@ stream_server:
 needs `serial_proxy`** — `stream_server` is only for manual console access.
 
 **Log timestamps are wrong / show `00-00-00`.** The RTC lost power. Use
-*Sync battery clock* or `pylontech.set_time` — it fixes new entries only.
+*Sync battery clock* or `pylontech_esphome.set_time` — it fixes new entries only.
 
 **`SysError` / `System Fault 0x200` in the log.** `0x200` is an inter-module
 communication fault (link cable between packs). Isolated entries right after a
