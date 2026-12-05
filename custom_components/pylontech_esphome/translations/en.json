@@ -7,11 +7,11 @@
         "data": {
           "device": "Serial port",
           "encryption_key": "API encryption key",
-          "create_dashboard": "Create Pylontech dashboard"
+          "create_dashboard": "Save a ready-made dashboard"
         },
         "data_description": {
           "encryption_key": "The API `key` from your ESPHome config (pylontech_api_key in secrets.yaml)",
-          "create_dashboard": "Adds a Pylontech dashboard to the sidebar with the battery card, energy, balance and history. You can edit or delete it afterwards."
+          "create_dashboard": "Saves a Pylontech dashboard (battery card, energy, balance and history) as a YAML file in your config folder, with a notification on how to add it."
         }
       },
       "manual": {
@@ -22,25 +22,13 @@
           "encryption_key": "API encryption key",
           "port": "Port",
           "proxy_name": "Serial port name",
-          "create_dashboard": "Create Pylontech dashboard"
+          "create_dashboard": "Save a ready-made dashboard"
         },
         "data_description": {
-          "create_dashboard": "Adds a Pylontech dashboard to the sidebar with the battery card, energy, balance and history. You can edit or delete it afterwards.",
+          "create_dashboard": "Saves a Pylontech dashboard (battery card, energy, balance and history) as a YAML file in your config folder, with a notification on how to add it.",
           "host": "IP address or hostname of the ESP (e.g. 192.168.1.50)",
           "port": "ESPHome native API port (default 6053)",
           "proxy_name": "The `name:` of the serial_proxy in the ESPHome config"
-        }
-      },
-      "confirm": {
-        "title": "Add a Pylontech serial bridge",
-        "description": "Set up Pylontech on {name}? Enter the ESP's API encryption key.",
-        "data": {
-          "encryption_key": "API encryption key",
-          "create_dashboard": "Create Pylontech dashboard"
-        },
-        "data_description": {
-          "encryption_key": "The API `key` from your ESPHome config (pylontech_api_key in secrets.yaml)",
-          "create_dashboard": "Adds a Pylontech dashboard to the sidebar with the battery card, energy, balance and history. You can edit or delete it afterwards."
         }
       }
     },
@@ -49,8 +37,7 @@
       "unknown": "Unexpected error"
     },
     "abort": {
-      "already_configured": "This device is already configured",
-      "not_esphome_serial": "This serial port is not an ESPHome serial bridge."
+      "already_configured": "This device is already configured"
     }
   },
   "options": {
@@ -61,10 +48,10 @@
           "scan_interval": "Poll interval (seconds)",
           "cell_sensors": "Per-cell sensors",
           "sync_time": "Sync battery clock",
-          "create_dashboard": "Create / rebuild Pylontech dashboard"
+          "create_dashboard": "Save a ready-made dashboard"
         },
         "data_description": {
-          "create_dashboard": "Builds (or rebuilds) the Pylontech dashboard in the sidebar. Rebuilding replaces any edits you made to it.",
+          "create_dashboard": "Saves the Pylontech dashboard as a YAML file in your config folder when you press Submit, with a notification on how to add it.",
           "cell_sensors": "Adds a voltage sensor for every cell, plus a weakest-cell and balancing sensor per battery. Sends one extra 'bat N' command per battery each poll.",
           "sync_time": "Sets the battery's real-time clock to Home Assistant's time on every connect. Only affects future log timestamps."
         }

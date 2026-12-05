@@ -1,4 +1,4 @@
-"""Build and create the optional "Pylontech" dashboard.
+"""Build the optional "Pylontech" dashboard as a YAML file to paste in.
 
 One view: the bundled battery card (see frontend.py), then the energy and
 balance figures and two history graphs from built-in cards.
@@ -7,8 +7,7 @@ Entities are found by unique_id, never by entity_id, so renamed entities keep
 working. Anything missing or disabled is simply left out.
 
 Home Assistant has no public API for an integration to create a dashboard,
-so this uses the lovelace component's internals. If that ever fails, setup
-carries on and the user gets a notification plus a YAML copy to paste in.
+so the config is saved to a file and a notification says how to add it.
 """
 
 from __future__ import annotations
@@ -150,25 +149,6 @@ def build_dashboard_config(hass: HomeAssistant, entry: ConfigEntry) -> dict[str,
     }
 
 
-def _find_dashboards_collection(hass: HomeAssistant):
-    """Return lovelace's DashboardsCollection, reached via its websocket handler.
-
-    The collection isn't stored anywhere public; the websocket command
-    handlers are bound methods of an object that holds it.
-    """
-    handlers = hass.data.get("websocket_api", {})
-    for command in ("lovelace/dashboards/create", "lovelace/dashboards/list"):
-        handler = handlers.get(command, (None,))[0]
-        while handler is not None:
-            collection = getattr(
-                getattr(handler, "__self__", None), "storage_collection", None
-            )
-            if collection is not None:
-                return collection
-            handler = getattr(handler, "__wrapped__", None)
-    return None
-
-
 async def _async_save_yaml_copy(
     hass: HomeAssistant, url_path: str, config: dict
 ) -> str:
@@ -181,52 +161,22 @@ async def _async_save_yaml_copy(
 
 
 async def async_create_dashboard(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Create (or rebuild) the Pylontech dashboard. Never raises."""
+    """Save the Pylontech dashboard YAML and tell the user how to add it. Never raises."""
     config = build_dashboard_config(hass, entry)
-    url_path = dashboard_url(entry)
     notification_id = f"{DOMAIN}_dashboard_{entry.entry_id}"
     try:
-        from homeassistant.components.lovelace.const import LOVELACE_DATA
-
-        dashboards = hass.data[LOVELACE_DATA].dashboards
-        if url_path not in dashboards:
-            collection = _find_dashboards_collection(hass)
-            if collection is None:
-                raise RuntimeError("dashboards collection not found")
-            await collection.async_create_item(
-                {
-                    "url_path": url_path,
-                    "title": DASHBOARD_TITLE,
-                    "icon": DASHBOARD_ICON,
-                    "show_in_sidebar": True,
-                    "require_admin": False,
-                }
-            )
-        await dashboards[url_path].async_save(config)
-        LOGGER.info("Pylontech dashboard created at /%s", url_path)
-        persistent_notification.async_create(
-            hass,
-            f"Your Pylontech dashboard is ready: [{DASHBOARD_TITLE}](/{url_path}/battery). "
-            "You can edit it like any other dashboard.",
-            title="Pylontech dashboard",
-            notification_id=notification_id,
-        )
-    except Exception as err:  # noqa: BLE001 - internals changed: degrade gracefully
-        LOGGER.warning("Could not create the Pylontech dashboard automatically: %s", err)
-        try:
-            path = await _async_save_yaml_copy(hass, url_path, config)
-            where = f"A copy has been saved to `{path}`."
-        except Exception as save_err:  # noqa: BLE001
-            LOGGER.warning("Could not save the dashboard YAML: %s", save_err)
-            where = "The dashboard YAML could not be saved either - please report this."
-        persistent_notification.async_create(
-            hass,
-            "The Pylontech dashboard couldn't be created automatically on this "
-            f"Home Assistant version. {where}\n\n"
-            "To add it by hand: Settings → Dashboards → Add dashboard → New dashboard "
-            "from scratch, open it, ⋮ → Edit → ⋮ → Raw configuration editor, "
-            "and paste the file's contents. Or just add the **Pylontech Battery** "
-            "card to any dashboard from the card picker.",
-            title="Pylontech dashboard",
-            notification_id=notification_id,
-        )
+        path = await _async_save_yaml_copy(hass, dashboard_url(entry), config)
+    except Exception as err:  # noqa: BLE001
+        LOGGER.warning("Could not save the dashboard YAML: %s", err)
+        return
+    LOGGER.info("Pylontech dashboard YAML saved to %s", path)
+    persistent_notification.async_create(
+        hass,
+        f"A ready-made Pylontech dashboard has been saved to `{path}`.\n\n"
+        "To add it: Settings → Dashboards → Add dashboard → New dashboard "
+        "from scratch, open it, ⋮ → Edit → ⋮ → Raw configuration editor, "
+        "and paste the file's contents. Or just add the **Pylontech Battery** "
+        "card to any dashboard from the card picker.",
+        title="Pylontech dashboard",
+        notification_id=notification_id,
+    )

@@ -14,7 +14,6 @@ from homeassistant.config_entries import (
 from homeassistant.const import CONF_DEVICE, CONF_HOST, CONF_PORT, CONF_SCAN_INTERVAL
 from homeassistant.core import callback
 from homeassistant.helpers.device_registry import format_mac
-from homeassistant.helpers.service_info.usb import UsbServiceInfo
 from yarl import URL
 
 from .bridge import PylontechBridge, PylontechConnectionError
@@ -57,8 +56,6 @@ class PylontechConfigFlow(ConfigFlow, domain=DOMAIN):
 
     def __init__(self) -> None:
         self._ports: dict[str, str] | None = None
-        self._usb_url: str | None = None
-        self._usb_label: str | None = None
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -126,55 +123,6 @@ class PylontechConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="manual",
             data_schema=STEP_MANUAL_SCHEMA,
-            errors=errors,
-        )
-
-    async def async_step_usb(
-        self, discovery_info: UsbServiceInfo
-    ) -> ConfigFlowResult:
-        """Handle a serial port handed over by the `usb` integration."""
-        url = discovery_info.device
-        if not url.startswith(f"{ESPHOME_URL_SCHEME}://"):
-            return self.async_abort(reason="not_esphome_serial")
-        self._usb_url = url
-        self._usb_label = discovery_info.description or discovery_info.serial_number or url
-        self.context["title_placeholders"] = {"name": self._usb_label}
-        return await self.async_step_confirm()
-
-    async def async_step_confirm(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Confirm setup for a serial port that came in via `usb` discovery."""
-        assert self._usb_url is not None
-        errors: dict[str, str] = {}
-
-        if user_input is not None:
-            resolved = self._resolve_esphome(self._usb_url)
-            if resolved is None:
-                errors["base"] = "cannot_connect"
-            else:
-                host, api_port, port_name = resolved
-                result, error = await self._validate_and_create(
-                    host,
-                    api_port,
-                    user_input[CONF_ENCRYPTION_KEY],
-                    port_name,
-                    device_url=self._usb_url,
-                    create_dashboard=user_input.get(CONF_CREATE_DASHBOARD, False),
-                )
-                if result is not None:
-                    return result
-                errors["base"] = error
-
-        return self.async_show_form(
-            step_id="confirm",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_ENCRYPTION_KEY): str,
-                    vol.Optional(CONF_CREATE_DASHBOARD, default=False): bool,
-                }
-            ),
-            description_placeholders={"name": self._usb_label or ""},
             errors=errors,
         )
 

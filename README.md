@@ -160,17 +160,28 @@ GitHub sign-in it asks for).
 Installed it through HACS before? The 2026.11 update moves it into the
 Marketplace for you.
 
-**Upgrading from 0.5.x or earlier:** in 0.6.0 the integration's domain changed
-from `pylontech` to `pylontech_esphome` (so it can sit beside the other
-Pylontech integration in the catalog). Home Assistant treats it as a new
-integration, so:
-
-1. **Settings → Devices & services → Pylontech → Delete** the old entry.
-2. Update to 0.6.0 and restart. If `config/custom_components/pylontech/` is
-   still there, delete it and restart again.
-3. Add the integration again (Part 3). Entity IDs normally come back the same,
-   so dashboards keep working. Services are now
-   `pylontech_esphome.*`, so update any automations that call them.
+> [!CAUTION]
+> **Breaking change: upgrading from 0.5.x or earlier to 0.6.0 WILL break your
+> install.** The integration's domain changed from `pylontech` to
+> `pylontech_esphome` (so it can sit beside the other Pylontech integration in
+> the catalog). The update button fails, and the old entry, its devices and the
+> battery card on the old dashboard all stop working. There is no in-place
+> upgrade. Remove it, reinstall it and add it again:
+>
+> 1. **Settings → Devices & services → Pylontech → Delete** the old entry.
+> 2. Don't use the update button: it fails with *"changed its domain …
+>    uninstall it and install it again"*. In the Marketplace, **Remove** it,
+>    restart, then **Download** it again and restart. If
+>    `config/custom_components/pylontech/` is still there, delete it and restart.
+> 3. Add the integration again (Part 3). Entity IDs can come back different
+>    (e.g. `sensor.battery_1_voltage` becomes `sensor.pylontech_battery_1_voltage`),
+>    so dashboards, automations and the Energy dashboard that use the old IDs
+>    need updating, and the old history stays under the old IDs. Services are
+>    now `pylontech_esphome.*`, so update any automations that call them too.
+> 4. The battery card is tied to the old device, which no longer exists, so it
+>    shows nothing. Delete the old **Pylontech** dashboard (use *Save a
+>    ready-made dashboard* for a fresh one), or edit the card and pick the new
+>    device.
 
 **Manual**
 
@@ -193,8 +204,7 @@ serial port is offered in a dropdown — pick
 from ESPHome. This is the
 same port Home Assistant lists under *Settings → System → Hardware* as
 *"connected but not used by any integration"*; setting it up here marks it in
-use. (Existing installs pick this up automatically on the first restart after
-upgrading — no need to delete and re-add.)
+use.
 
 **If you didn't**, or the ESP is offline, choose
 **Enter connection details manually...** and fill in:
@@ -265,10 +275,12 @@ figures by the present current, and only show a value above 0.5 A.
 
 ### Dashboard and battery card
 
-Tick **Create Pylontech dashboard** (off by default) when you add the integration (or later
-under **Configure**) and a **Pylontech** dashboard appears in the sidebar: the
-battery card, then energy, balance and 24-hour history. It is an ordinary
-dashboard, so edit or delete it as you like; ticking the box again rebuilds it.
+Tick **Save a ready-made dashboard** (off by default) when you add the
+integration (or later under **Configure**) and a dashboard with the battery
+card, then energy, balance and 24-hour history, is saved as a YAML file in your
+config folder. A notification gives the file name and how to paste it into a
+new dashboard (Raw configuration editor). Home Assistant has no way for an
+integration to add a dashboard by itself.
 
 The **Pylontech Battery** card is also in the card picker, so you can put it on
 any dashboard. It needs no configuration: it finds the stack and its batteries
@@ -341,7 +353,7 @@ with the diagnostics download either way.
 | **Poll interval** | 60 s | `pwr` + `pwrsys` every interval; `stat` every 30 min; `info` once. |
 | **Per-cell sensors** | off | Adds a voltage sensor for every cell (15/module), a **Weakest cell** sensor, and a **Balancing** binary sensor per module. One extra `bat N` per module per poll. Turning it back off removes those entities. |
 | **Sync battery clock** | off | Sets the battery RTC to Home Assistant's time on every connect (see below). |
-| **Create / rebuild Pylontech dashboard** | off | One-off: builds the [dashboard](#dashboard-and-battery-card) when you press Submit. Rebuilding replaces your edits to it. |
+| **Save a ready-made dashboard** | off | One-off: saves the [dashboard](#dashboard-and-battery-card) YAML when you press Submit. |
 
 ---
 
