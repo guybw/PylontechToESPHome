@@ -20,7 +20,7 @@ get_log:
       required: false
       selector:
         config_entry:
-          integration: pylontech
+          integration: pylontech_esphome
 
 set_time:
   fields:
@@ -32,7 +32,7 @@ set_time:
       required: false
       selector:
         config_entry:
-          integration: pylontech
+          integration: pylontech_esphome
 
 wake:
   fields:
@@ -40,7 +40,7 @@ wake:
       required: false
       selector:
         config_entry:
-          integration: pylontech
+          integration: pylontech_esphome
 
 start_balance:
   fields:
@@ -48,7 +48,7 @@ start_balance:
       required: false
       selector:
         config_entry:
-          integration: pylontech
+          integration: pylontech_esphome
 
 stop_balance:
   fields:
@@ -56,4 +56,4 @@ stop_balance:
       required: false
       selector:
         config_entry:
-          integration: pylontech
+          integration: pylontech_esphome

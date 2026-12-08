@@ -14,6 +14,11 @@ from homeassistant.config_entries import (
 from homeassistant.const import CONF_DEVICE, CONF_HOST, CONF_PORT, CONF_SCAN_INTERVAL
 from homeassistant.core import callback
 from homeassistant.helpers.device_registry import format_mac
+from homeassistant.helpers.selector import (
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 from yarl import URL
 
 from .bridge import PylontechBridge, PylontechConnectionError
@@ -41,7 +46,9 @@ MANUAL_CHOICE = "__manual__"
 STEP_MANUAL_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_HOST): str,
-        vol.Required(CONF_ENCRYPTION_KEY): str,
+        vol.Required(CONF_ENCRYPTION_KEY): TextSelector(
+            TextSelectorConfig(type=TextSelectorType.PASSWORD)
+        ),
         vol.Optional(CONF_PORT, default=DEFAULT_PORT): vol.Coerce(int),
         vol.Optional(CONF_PROXY_NAME, default=DEFAULT_PROXY_NAME): str,
         vol.Optional(CONF_CREATE_DASHBOARD, default=False): bool,
@@ -94,7 +101,9 @@ class PylontechConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_DEVICE): vol.In(options),
-                    vol.Optional(CONF_ENCRYPTION_KEY): str,
+                    vol.Optional(CONF_ENCRYPTION_KEY): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    ),
                     vol.Optional(CONF_CREATE_DASHBOARD, default=False): bool,
                 }
             ),
