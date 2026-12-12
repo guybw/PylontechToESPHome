@@ -10,7 +10,8 @@ similar. High-voltage towers (Force H, PowerCube) are
 [experimental](#high-voltage-stacks-experimental).
 
 **Don't want to build one?** I sell ready-made, pre-flashed units (UK, £20 +
-postage). See [Ready-made units for sale](#ready-made-units-for-sale).
+postage). See [Ready-made units for sale](#ready-made-units-for-sale), and
+the step-by-step [setup guide](SETUP_GUIDE.md) for setting one up.
 
 **In short:**
 1. Connect an ESP to the battery's Console port (through an RS232 adapter).
@@ -70,7 +71,8 @@ stack, use the **master** module's Console port (see
 
 ## Part 1 — Flash the ESPHome bridge
 
-*(Bought a ready-made unit? This is already done. Go to Part 2.)*
+*(Bought a ready-made unit? Follow the [setup guide](SETUP_GUIDE.md) instead.
+It covers WiFi, ESPHome and the integration, with no USB cable needed.)*
 
 ### Pick the right example YAML
 
@@ -486,11 +488,14 @@ time). Useful commands: `info`, `info N`, `pwrsys`, `pwr`, `bat N`, `stat`,
 ## Ready-made units for sale
 
 **As of 12 November 2026 I have a number of ready-made units for sale (UK).**
-Each one is an ESP32 board on an RS232/RS485 hat, pre-flashed with the
-[ESP32 example](pylontech_example_esp32.yaml), in a 3D-printed case. It has
+Each one is an ESP32 board on an RS232/RS485 hat, pre-flashed with ESPHome,
+in a 3D-printed case. It has
 an RJ11 socket (US2000B) and an RJ45 socket (US2000C / US3000C / US5000 and
 newer) for the battery, plus a spare RS485 screw terminal. With one of these,
-skip Part 1 and go straight to [Part 2](#part-2--install-the-home-assistant-integration).
+follow the [setup guide](SETUP_GUIDE.md). You join it to your WiFi from your
+phone, adopt it in ESPHome and install the
+[ESP32 example](pylontech_example_esp32.yaml) wirelessly. You never need to
+plug it into a computer.
 
 <img src="docs/images/ready_made_unit.jpg" alt="Ready-made unit: cased ESP32 bridge with battery lead and USB power lead" width="520"> <img src="docs/images/ready_made_unit_label.jpg" alt="Ready-made unit, label side: RJ11, RJ45 and RS485 ports" width="200">
 
