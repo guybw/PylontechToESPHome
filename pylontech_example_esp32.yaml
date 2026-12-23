@@ -64,12 +64,6 @@ wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
 
-  # A fixed IP so Home Assistant always knows where to reach the bridge.
-  manual_ip:
-    static_ip: 192.168.1.50
-    gateway: 192.168.1.1
-    subnet: 255.255.255.0
-
 # Hat status LED (yellow): blinks while WiFi/API aren't connected, off when OK.
 # Delete this block if your board has nothing on GPIO22.
 status_led:
