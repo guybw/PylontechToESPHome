@@ -30,6 +30,7 @@ from .const import (
 )
 from .coordinator import STORE_VERSION, PylontechDataUpdateCoordinator
 from .dashboard import async_create_dashboard, take_dashboard_request
+from .entity import module_numbers
 from .frontend import async_register_frontend
 from .services import async_register_services
 
@@ -102,6 +103,22 @@ async def async_unload_entry(hass: HomeAssistant, entry: PylontechConfigEntry) -
     if unloaded:
         await entry.runtime_data.async_shutdown()
     return unloaded
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: PylontechConfigEntry, device_entry: dr.DeviceEntry
+) -> bool:
+    """Allow deleting a battery device that is no longer in the stack."""
+    present = set(module_numbers(entry.runtime_data))
+    for domain, ident in device_entry.identifiers:
+        if domain != DOMAIN:
+            continue
+        if ident == entry.entry_id:
+            return False  # the stack device itself
+        m = re.fullmatch(rf"{re.escape(entry.entry_id)}_module_(\d+)", ident)
+        if m and int(m.group(1)) in present:
+            return False  # a pack that's still connected
+    return True
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: PylontechConfigEntry) -> None:

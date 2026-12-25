@@ -49,7 +49,7 @@ updated.
 |---|---|
 | **An ESP** | An **ESP8266** (an ESP-01S is enough) or an **ESP32** (e.g. a D1 Mini ESP32). Or buy a [ready-made unit](#ready-made-units-for-sale). |
 | **An RS232 adapter** | The Console port is RS232, not 3.3 V logic, so you need a level shifter such as a MAX3232 / SP3232 module (or the hat). Wire battery TX → ESP RX, battery RX → ESP TX, GND → GND. See [Console pinout](#console-pinout). |
-| **ESPHome** | **2026.3.0 or newer** (for `serial_proxy`). The *ESPHome Device Builder* add-on in Home Assistant is fine. |
+| **ESPHome** | **2026.3.0 or newer** (for `serial_proxy`). The *ESPHome Device Builder* app in Home Assistant is fine. |
 | **Home Assistant** | **2026.9 or newer**. On 2026.11+ the built-in Marketplace makes installing the integration a click. |
 
 ### Console pinout
@@ -90,7 +90,7 @@ It covers WiFi, ESPHome and the integration, with no USB cable needed.)*
 ### Steps
 
 **Get ESPHome, if you don't have it:** in Home Assistant, **Settings →
-Add-ons → Add-on Store → ESPHome Device Builder → Install → Start → Open Web UI**.
+Apps → App store → ESPHome Device Builder → Install → Start → Open Web UI**.
 
 1. **New device** → name it `pylontech` → pick *ESP8266* or *ESP32*. ESPHome
    creates `pylontech.yaml` with a generated API encryption key. **Keep that
@@ -196,8 +196,7 @@ Assistant `config/custom_components/` folder, then restart.
 
 > Needs Home Assistant **2026.9** or newer.
 
-**Settings → Devices & services → Add integration → “Pylontech (ESPHome serial
-bridge)”**.
+**Settings → Devices & services → Add integration → “Pylontech (ESPHome bridge)”**.
 
 **If you adopted the ESP in the ESPHome integration** (Part 1, step 6), its
 serial port is offered in a dropdown — pick
@@ -386,8 +385,9 @@ few failed polls; this is the manual trigger.
 
 **`pylontech_esphome.start_balance`** / **`pylontech_esphome.stop_balance`** — run a force-balance
 session. The BMS only balances cells at the top of the charge, so there is no
-battery command for this: you set the inverter to charge to 100 % and hold, and
-the integration times and scores the hold on the **Force balance** sensor:
+battery command for this. **The integration does not control your inverter**:
+you (or an automation) set the inverter to charge to 100 % and hold, and the
+integration only times and scores the hold on the **Force balance** sensor:
 
 | State | |
 |---|---|

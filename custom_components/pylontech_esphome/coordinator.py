@@ -9,6 +9,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
@@ -259,6 +260,20 @@ class PylontechDataUpdateCoordinator(DataUpdateCoordinator[PylontechData]):
                     )
                 except PylontechConnectionError as err:
                     LOGGER.debug("`info %s` failed: %s", num, err)
+                    continue
+                # A blank barcode stops the master addressing the packs after it.
+                issue_id = f"{self.config_entry.entry_id}_no_barcode_{num}"
+                if self.module_info[num].get("barcode"):
+                    ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+                else:
+                    LOGGER.error("Battery %s reports no serial number (barcode)", num)
+                    ir.async_create_issue(
+                        self.hass, DOMAIN, issue_id,
+                        is_fixable=False,
+                        severity=ir.IssueSeverity.ERROR,
+                        translation_key="no_barcode",
+                        translation_placeholders={"module": str(num)},
+                    )
 
         now = self.hass.loop.time()
         if not self.hv and now - self._last_stat > STAT_REFRESH_INTERVAL.total_seconds():

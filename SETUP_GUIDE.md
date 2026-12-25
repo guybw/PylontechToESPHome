@@ -7,7 +7,7 @@ This guide takes a ready-made Pylontech bridge to a working battery monitor in H
 - **The bridge**: an ESP32 (D1 Mini ESP32) on the RS232/RS485 hat, in its case.
 - **A USB power supply and cable**: any phone charger works.
 - **A phone, tablet or laptop with WiFi**, to give the board your WiFi details.
-- **ESPHome 2026.3.0 or newer.** The *ESPHome Device Builder* add-on in Home Assistant is fine. Check the version under **Settings → Add-ons → ESPHome Device Builder**.
+- **ESPHome 2026.3.0 or newer.** The *ESPHome Device Builder* app in Home Assistant is fine. Check the version under **Settings → Apps → ESPHome Device Builder**.
 - **Home Assistant 2026.9 or newer**, for the Pylontech integration at the end.
 - **Your WiFi name and password.** The ESP32 only uses 2.4 GHz WiFi, so it cannot join a network that is 5 GHz only.
 - **A battery lead**, needed only at the end: a normal straight-through Ethernet patch lead for RJ45 batteries (US2000C, US3000C, US5000 and newer), or a 1-to-1 wired RJ11 lead for the US2000B.
@@ -41,7 +41,7 @@ The board now remembers your WiFi and rejoins it every time it powers up. If you
 
 Once the board is on your WiFi, ESPHome finds it by itself. You then adopt it, which makes ESPHome create a configuration file for it.
 
-1. In Home Assistant, open **Settings → Add-ons → ESPHome Device Builder → Open Web UI**.
+1. In Home Assistant, open **Settings → Apps → ESPHome Device Builder → Open Web UI**.
 2. Within a minute a card appears with a **Discovered** label and a name like `esphome-web-a1b2c3`. Click **Adopt** on it.
 3. In the adopt dialog, leave the name as it is for now and click **Adopt**. If ESPHome asks for your WiFi details, enter the same network name and password you used in the last section.
 4. ESPHome creates a config file and offers to install it. **Close that dialog without installing**. You will replace the contents first.
@@ -180,8 +180,8 @@ If it doesn't appear, click **Add integration → ESPHome**, enter the board's I
 ### 3. Install and add the Pylontech integration
 
 1. Go to **Settings → Marketplace**, search for **Pylontech (ESPHome bridge)**, install it, and restart Home Assistant. If it isn't listed, use **Add from link** with `https://github.com/guybw/PylontechToESPHome`.
-2. Go to **Settings → Devices & services → Add integration** and choose **Pylontech (ESPHome serial bridge)**.
-3. Pick **pylontech: … (Pylontech Console)** from the serial port list, paste the API key again, and click **Submit**.
+2. Go to **Settings → Devices & services → Add integration** and choose **Pylontech (ESPHome bridge)**.
+3. Pick **Pylontech: … (Pylontech Console)** from the serial port list, paste the API key again, and click **Submit**.
 
 Within a minute a **Pylontech** device appears, with about 15 sensors (state of charge, voltage, power, cell health) and one **Battery** device per module. Options, the battery card and the services are covered in the [project README](https://github.com/guybw/PylontechToESPHome).
 
@@ -197,7 +197,7 @@ Most problems come from the cable, the WiFi band, or a key that doesn't match ex
 | The board never shows as Discovered in ESPHome | Home Assistant and the board must be on the same network (not a guest or IoT network that blocks discovery). Give it two minutes, refresh the page, and check the board appears in your router's device list. |
 | Wireless install says it can't find or connect to the board | Check `use_address:` holds the board's current IP from your router, then try again. |
 | Install worked but the board can't be reached afterwards | With a fixed address, the address is in use or doesn't match your network. Find the board in your router's list, put its current address in `use_address:`, fix `manual_ip:` or switch to Option B, and install again. |
-| Compile error mentioning `serial_proxy` | ESPHome is older than 2026.3.0. Update the ESPHome Device Builder add-on and try again. |
+| Compile error mentioning `serial_proxy` | ESPHome is older than 2026.3.0. Update the ESPHome Device Builder app and try again. |
 | Compile error mentioning `secret` | A name in the config has no matching line in the secrets file. Check spelling: `wifi_ssid`, `wifi_password`, `pylontech_api_key`, `pylontech_ota_password`. |
 | Home Assistant says *Failed to connect* or *invalid key* | The key in Home Assistant must match `pylontech_api_key` exactly. Copy it again from the secrets file, with no spaces or quote marks. |
 | The Pylontech device appears but every sensor is *Unavailable* | The board is fine but can't hear the battery. Check the lead is in the **Console** port, the RJ45 lead is straight-through, or the RJ11 lead is wired 1-to-1. |

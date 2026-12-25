@@ -136,6 +136,12 @@
       "temperature_alarm": { "name": "Temperature alarm" }
     }
   },
+  "issues": {
+    "no_barcode": {
+      "title": "Battery {module} has no serial number",
+      "description": "Battery {module} reports a blank serial number (barcode). A pack without one stops the master battery talking to the packs after it in the stack, so they can go missing. Have the serial number written back to the pack (Pylontech or your installer can do this with BatteryView), then restart Home Assistant."
+    }
+  },
   "services": {
     "get_log": {
       "name": "Get log",
@@ -181,7 +187,7 @@
     },
     "start_balance": {
       "name": "Start force balance",
-      "description": "Starts a force-balance session: once the stack reaches 98 % it times a two-hour hold at full charge and reports the cell spread before and after on the Force balance sensor. Set your inverter to charge to 100 % and hold.",
+      "description": "Starts a force-balance session: once the stack reaches 98 % it times a two-hour hold at full charge and reports the cell spread before and after on the Force balance sensor. It does not control your inverter: you (or an automation) must charge the stack to 100 % and hold it there.",
       "fields": {
         "config_entry_id": {
           "name": "Config entry",
