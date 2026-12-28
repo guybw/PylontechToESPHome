@@ -101,6 +101,31 @@ def test_parse_pwr_present_modules():
     assert m1["problem"] is False
 
 
+def test_parse_pwr_ignores_absent_row_without_marker():
+    # A corrupted or truncated reply can lose the "Absent" word from an
+    # unused slot while keeping its all-"-" row. It must not become a phantom
+    # module (the coordinator would otherwise query `info 10` and raise a
+    # permanent "Battery 10 has no serial number" repair).
+    raw = load("pwr.txt").replace(
+        "10    -      -      -      -      -      -      -      Absent",
+        "10    -      -      -      -      -      -      -      Absen",
+    )
+    assert sorted(protocol.parse_pwr(raw)) == [1, 2, 3, 4, 5, 6, 7, 8]
+
+    # Reply cut off in the middle of an absent row
+    lines = load("pwr.txt").splitlines()
+    idx = next(i for i, line in enumerate(lines) if line.strip().startswith("10 "))
+    truncated = "\n".join(lines[:idx] + ["10    -      -      -"])
+    assert sorted(protocol.parse_pwr(truncated)) == [1, 2, 3, 4, 5, 6, 7, 8]
+
+    # Absent slot with no Base.St value at all, only dashes
+    no_state = load("pwr.txt").replace(
+        "10    -      -      -      -      -      -      -      Absent   -        -        -        -        -                    -        -",
+        "10    -      -      -      -      -      -      -      -        -        -        -        -        -                    -        -",
+    )
+    assert sorted(protocol.parse_pwr(no_state)) == [1, 2, 3, 4, 5, 6, 7, 8]
+
+
 def test_parse_pwr_module_without_mos_temp():
     mods = protocol.parse_pwr(load("pwr.txt"))
     assert mods[2]["mos_temperature"] is None
