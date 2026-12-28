@@ -9,7 +9,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import device_registry as dr, issue_registry as ir
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
@@ -274,6 +274,24 @@ class PylontechDataUpdateCoordinator(DataUpdateCoordinator[PylontechData]):
                         )
                         continue
                     self.module_info[num] = info
+                    # The device may already exist without it (info arrived
+                    # late, or a different pack now sits at this position).
+                    registry = dr.async_get(self.hass)
+                    entry_id = self.config_entry.entry_id
+                    device = registry.async_get_device_by_identifier(
+                        (DOMAIN, f"{entry_id}_module_{num}"), entry_id
+                    )
+                    if device:
+                        model = info.get("model")
+                        if model and info.get("specification"):
+                            model = f"{model} ({info['specification']})"
+                        registry.async_update_device(
+                            device.id,
+                            model=model,
+                            sw_version=info.get("main_soft_version"),
+                            hw_version=info.get("board_version"),
+                            serial_number=info.get("barcode"),
+                        )
                 # A blank barcode stops the master addressing the packs after it.
                 issue_id = issues.issue_id(self.config_entry.entry_id, num)
                 if issues.has_barcode(info):
