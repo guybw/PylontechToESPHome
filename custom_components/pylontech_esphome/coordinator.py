@@ -14,7 +14,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from . import protocol
+from . import protocol, repairs
 from .bridge import PylontechBridge, PylontechConnectionError
 from .const import (
     COMMAND_TIMEOUT,
@@ -75,6 +75,8 @@ class PylontechDataUpdateCoordinator(DataUpdateCoordinator[PylontechData]):
         self._module_cycles: dict[int, int] = {}
         self._last_stat = 0.0
         self._empty_polls = 0
+        self._no_barcode_reported: set[int] = set()
+        self._issues_swept = False
         # force-balance session; mutated in place so PylontechData sees changes
         self.balance: dict[str, Any] = {"state": protocol.BALANCE_IDLE}
         # True once a `pwr` reply shows the high-voltage layout (experimental)
@@ -248,24 +250,37 @@ class PylontechDataUpdateCoordinator(DataUpdateCoordinator[PylontechData]):
         # must not be reused for every module.
         if self.hv:
             await self._hv_identity(modules)
-        elif modules and len(self.module_info) < len(modules):
+        elif modules:
             for num in sorted(modules):
-                if num in self.module_info:
-                    continue
-                try:
-                    self.module_info[num] = protocol.parse_info(
-                        await self.bridge.async_command(
-                            f"info {num}", timeout=COMMAND_TIMEOUT
+                info = self.module_info.get(num)
+                if not info:
+                    try:
+                        info = protocol.parse_info(
+                            await self.bridge.async_command(
+                                f"info {num}", timeout=COMMAND_TIMEOUT
+                            )
                         )
-                    )
-                except PylontechConnectionError as err:
-                    LOGGER.debug("`info %s` failed: %s", num, err)
-                    continue
+                    except PylontechConnectionError as err:
+                        LOGGER.debug("`info %s` failed: %s", num, err)
+                        continue
+                    # Only cache a real identity reply. An empty or error
+                    # response is not a pack with a blank serial; retry it on
+                    # the next poll instead of raising a permanent repair.
+                    if not repairs.has_identity(info):
+                        LOGGER.debug(
+                            "`info %s` returned no identity, will retry: %r",
+                            num,
+                            info,
+                        )
+                        continue
+                    self.module_info[num] = info
                 # A blank barcode stops the master addressing the packs after it.
-                issue_id = f"{self.config_entry.entry_id}_no_barcode_{num}"
-                if self.module_info[num].get("barcode"):
+                issue_id = repairs.issue_id(self.config_entry.entry_id, num)
+                if repairs.has_barcode(info):
                     ir.async_delete_issue(self.hass, DOMAIN, issue_id)
-                else:
+                    self._no_barcode_reported.discard(num)
+                elif num not in self._no_barcode_reported:
+                    self._no_barcode_reported.add(num)
                     LOGGER.error("Battery %s reports no serial number (barcode)", num)
                     ir.async_create_issue(
                         self.hass, DOMAIN, issue_id,
@@ -274,6 +289,21 @@ class PylontechDataUpdateCoordinator(DataUpdateCoordinator[PylontechData]):
                         translation_key="no_barcode",
                         translation_placeholders={"module": str(num)},
                     )
+            # Clear repairs left behind for module numbers that are not in the
+            # current stack (e.g. a phantom row from a corrupted reply). On the
+            # first poll after a restart also sweep slots 1-16, because a repair
+            # from an earlier session can outlive the in-memory module_info.
+            missing = repairs.stale_modules(
+                modules,
+                self.module_info,
+                sweep_all_slots=not self._issues_swept,
+            )
+            self._issues_swept = True
+            for num in missing:
+                ir.async_delete_issue(
+                    self.hass, DOMAIN, repairs.issue_id(self.config_entry.entry_id, num)
+                )
+                self._no_barcode_reported.discard(num)
 
         now = self.hass.loop.time()
         if not self.hv and now - self._last_stat > STAT_REFRESH_INTERVAL.total_seconds():

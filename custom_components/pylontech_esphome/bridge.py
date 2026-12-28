@@ -211,6 +211,11 @@ class PylontechBridge:
         else:
             text = bytes(self._buf).decode("ascii", "replace")
         LOGGER.debug(
-            "%s: %r -> %d bytes: %r", self._host, command, len(text), text[:300]
+            "%s: %r -> %d bytes%s: %r",
+            self._host,
+            command,
+            len(text),
+            "" if protocol.response_complete(text) else " (incomplete)",
+            text[:300],
         )
         return text

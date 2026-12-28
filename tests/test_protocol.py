@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import pathlib
+from typing import Any
 
 import pytest
 
@@ -16,6 +17,7 @@ _PROTO = (
     / "protocol.py"
 )
 _spec = importlib.util.spec_from_file_location("pylontech_protocol", _PROTO)
+assert _spec is not None and _spec.loader is not None
 protocol = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(protocol)
 
@@ -99,6 +101,31 @@ def test_parse_pwr_present_modules():
     assert m1["mos_temperature"] == 24.4
     assert m1["mt_state"] == "Normal"
     assert m1["problem"] is False
+
+
+def test_parse_pwr_ignores_absent_row_without_marker():
+    # A corrupted or truncated reply can lose the "Absent" word from an
+    # unused slot while keeping its all-"-" row. It must not become a phantom
+    # module (the coordinator would otherwise query `info 10` and raise a
+    # permanent "Battery 10 has no serial number" repair).
+    raw = load("pwr.txt").replace(
+        "10    -      -      -      -      -      -      -      Absent",
+        "10    -      -      -      -      -      -      -      Absen",
+    )
+    assert sorted(protocol.parse_pwr(raw)) == [1, 2, 3, 4, 5, 6, 7, 8]
+
+    # Reply cut off in the middle of an absent row
+    lines = load("pwr.txt").splitlines()
+    idx = next(i for i, line in enumerate(lines) if line.strip().startswith("10 "))
+    truncated = "\n".join(lines[:idx] + ["10    -      -      -"])
+    assert sorted(protocol.parse_pwr(truncated)) == [1, 2, 3, 4, 5, 6, 7, 8]
+
+    # Absent slot with no Base.St value at all, only dashes
+    no_state = load("pwr.txt").replace(
+        "10    -      -      -      -      -      -      -      Absent   -        -        -        -        -                    -        -",
+        "10    -      -      -      -      -      -      -      -        -        -        -        -        -                    -        -",
+    )
+    assert sorted(protocol.parse_pwr(no_state)) == [1, 2, 3, 4, 5, 6, 7, 8]
 
 
 def test_parse_pwr_module_without_mos_temp():
@@ -435,13 +462,19 @@ def test_time_remaining():
 _T0 = 1_800_000_000.0
 
 
-def _full_charge(tracker, start, minutes, soc, deltas):
+def _full_charge(
+    tracker: dict[str, Any],
+    start: float,
+    minutes: int,
+    soc: int,
+    deltas: dict[int, int],
+) -> None:
     for minute in range(minutes + 1):
         protocol.track_full_charge(tracker, start + minute * 60, soc, deltas)
 
 
 def test_tracking_no_full_charge_yet():
-    tracker = {}
+    tracker: dict[str, Any] = {}
     protocol.track_full_charge(tracker, _T0, 60, {1: 20})
     summary = protocol.balance_summary(tracker, _T0)
     assert summary["state"] == "balance_recommended"
@@ -449,7 +482,7 @@ def test_tracking_no_full_charge_yet():
 
 
 def test_tracking_balanced_window_open_then_closed():
-    tracker = {}
+    tracker: dict[str, Any] = {}
     protocol.track_full_charge(tracker, _T0, 98, {1: 60, 2: 20})
     _full_charge(tracker, _T0 + 60, 180, 100, {1: 22, 2: 10})
     summary = protocol.balance_summary(tracker, _T0 + 181 * 60)
@@ -471,7 +504,7 @@ def test_tracking_balanced_window_open_then_closed():
 
 def test_tracking_under_watch_and_weak_cell():
     # short full charge, spread not closed: under watch
-    tracker = {}
+    tracker: dict[str, Any] = {}
     _full_charge(tracker, _T0, 30, 99, {1: 120})
     assert protocol.balance_summary(tracker, _T0 + 1800)["state"] == "under_watch"
     # the same spread after more than two hours at full: weak cell
@@ -482,7 +515,7 @@ def test_tracking_under_watch_and_weak_cell():
 
 
 def test_tracking_stale_after_two_weeks_and_history_pruned():
-    tracker = {}
+    tracker: dict[str, Any] = {}
     _full_charge(tracker, _T0, 60, 100, {1: 10})
     protocol.track_full_charge(tracker, _T0 + 3660, 90, {1: 10})
     assert protocol.balance_summary(tracker, _T0 + 13 * 86400)["state"] == "balanced"
@@ -497,7 +530,7 @@ def test_tracking_stale_after_two_weeks_and_history_pruned():
 def test_tracking_is_json_serialisable():
     import json
 
-    tracker = {}
+    tracker: dict[str, Any] = {}
     _full_charge(tracker, _T0, 5, 100, {1: 10, 2: 15})
     assert json.loads(json.dumps(tracker)) == tracker
 

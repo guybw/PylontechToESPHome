@@ -184,6 +184,24 @@ def _pwr_int(fields: dict[str, str], name: str) -> int | None:
     return None if v in (None, "-") else int(v)
 
 
+def _pwr_present(line: str, fields: dict[str, str]) -> bool:
+    """True if a ``pwr`` row describes a present module.
+
+    An absent slot prints "-" in every measurement column. Requiring a numeric
+    voltage catches absent rows even when the ``Absent`` marker in ``Base.St``
+    is missing or garbled.
+    """
+    if _PWR_ABSENT.match(line):
+        return False
+    if (fields.get("Base.St") or "").lower() == "absent":
+        return False
+    try:
+        int(fields.get("Volt", ""))
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
 def _abnormal(*states: str | None) -> bool:
     return any(s not in (None, "-", _NORMAL) for s in states)
 
@@ -220,6 +238,13 @@ def parse_pwr(raw: str) -> dict[int, dict[str, Any]]:
             continue
 
         fields = dict(zip(columns, tokens[1:]))
+        # Absent slots normally have "Absent" in Base.St, but a truncated or
+        # corrupted reply can lose that word while keeping the all-"-" row.
+        # Such a row is not a module: treating it as one makes the coordinator
+        # query `info N` for an empty slot and raise a permanent "no barcode"
+        # repair for a battery that does not exist.
+        if not _pwr_present(line, fields):
+            continue
         vlow, vhigh = _pwr_int(fields, "Vlow"), _pwr_int(fields, "Vhigh")
         voltage = _volt(_pwr_int(fields, "Volt"))
         current = _amp(_pwr_int(fields, "Curr"))
@@ -372,7 +397,7 @@ def assess_cell_health(
     temp_c: float | None,
 ) -> tuple[str, str]:
     """Return ``(verdict, condition)`` for one module's cell balance."""
-    if None in (delta_mv, current_a, soc, temp_c):
+    if delta_mv is None or current_a is None or soc is None or temp_c is None:
         return HEALTH_UNKNOWN, "no_data"
     if temp_c <= 5:
         return HEALTH_PENDING, "too_cold"
@@ -519,7 +544,7 @@ def balance_step(
             session.update(state=state, finished=now, end_delta_mv=end)
             worst = stuck or over
             if worst:
-                session["module"] = max(worst, key=worst.get)
+                session["module"] = max(worst, key=lambda n: worst[n])
     return session
 
 
