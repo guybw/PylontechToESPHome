@@ -14,7 +14,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from . import protocol
+from . import protocol, repairs
 from .bridge import PylontechBridge, PylontechConnectionError
 from .const import (
     COMMAND_TIMEOUT,
@@ -266,7 +266,7 @@ class PylontechDataUpdateCoordinator(DataUpdateCoordinator[PylontechData]):
                     # Only cache a real identity reply. An empty or error
                     # response is not a pack with a blank serial; retry it on
                     # the next poll instead of raising a permanent repair.
-                    if not info.get("manufacturer") and not info.get("model"):
+                    if not repairs.has_identity(info):
                         LOGGER.debug(
                             "`info %s` returned no identity, will retry: %r",
                             num,
@@ -275,8 +275,8 @@ class PylontechDataUpdateCoordinator(DataUpdateCoordinator[PylontechData]):
                         continue
                     self.module_info[num] = info
                 # A blank barcode stops the master addressing the packs after it.
-                issue_id = f"{self.config_entry.entry_id}_no_barcode_{num}"
-                if info.get("barcode"):
+                issue_id = repairs.issue_id(self.config_entry.entry_id, num)
+                if repairs.has_barcode(info):
                     ir.async_delete_issue(self.hass, DOMAIN, issue_id)
                     self._no_barcode_reported.discard(num)
                 elif num not in self._no_barcode_reported:
@@ -293,14 +293,16 @@ class PylontechDataUpdateCoordinator(DataUpdateCoordinator[PylontechData]):
             # current stack (e.g. a phantom row from a corrupted reply). On the
             # first poll after a restart also sweep slots 1-16, because a repair
             # from an earlier session can outlive the in-memory module_info.
-            present = set(modules)
-            missing = {num for num in self.module_info if num not in present}
-            if not self._issues_swept:
-                missing.update(set(range(1, 17)) - present)
-                self._issues_swept = True
+            missing = repairs.stale_modules(
+                modules,
+                self.module_info,
+                sweep_all_slots=not self._issues_swept,
+            )
+            self._issues_swept = True
             for num in missing:
-                issue_id = f"{self.config_entry.entry_id}_no_barcode_{num}"
-                ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+                ir.async_delete_issue(
+                    self.hass, DOMAIN, repairs.issue_id(self.config_entry.entry_id, num)
+                )
                 self._no_barcode_reported.discard(num)
 
         now = self.hass.loop.time()

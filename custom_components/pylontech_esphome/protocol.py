@@ -397,7 +397,7 @@ def assess_cell_health(
     temp_c: float | None,
 ) -> tuple[str, str]:
     """Return ``(verdict, condition)`` for one module's cell balance."""
-    if None in (delta_mv, current_a, soc, temp_c):
+    if delta_mv is None or current_a is None or soc is None or temp_c is None:
         return HEALTH_UNKNOWN, "no_data"
     if temp_c <= 5:
         return HEALTH_PENDING, "too_cold"
@@ -544,7 +544,7 @@ def balance_step(
             session.update(state=state, finished=now, end_delta_mv=end)
             worst = stuck or over
             if worst:
-                session["module"] = max(worst, key=worst.get)
+                session["module"] = max(worst, key=lambda n: worst[n])
     return session
 
 
