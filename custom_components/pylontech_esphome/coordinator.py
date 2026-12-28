@@ -14,7 +14,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from . import protocol, repairs
+from . import issues, protocol
 from .bridge import PylontechBridge, PylontechConnectionError
 from .const import (
     COMMAND_TIMEOUT,
@@ -266,7 +266,7 @@ class PylontechDataUpdateCoordinator(DataUpdateCoordinator[PylontechData]):
                     # Only cache a real identity reply. An empty or error
                     # response is not a pack with a blank serial; retry it on
                     # the next poll instead of raising a permanent repair.
-                    if not repairs.has_identity(info):
+                    if not issues.has_identity(info):
                         LOGGER.debug(
                             "`info %s` returned no identity, will retry: %r",
                             num,
@@ -275,8 +275,8 @@ class PylontechDataUpdateCoordinator(DataUpdateCoordinator[PylontechData]):
                         continue
                     self.module_info[num] = info
                 # A blank barcode stops the master addressing the packs after it.
-                issue_id = repairs.issue_id(self.config_entry.entry_id, num)
-                if repairs.has_barcode(info):
+                issue_id = issues.issue_id(self.config_entry.entry_id, num)
+                if issues.has_barcode(info):
                     ir.async_delete_issue(self.hass, DOMAIN, issue_id)
                     self._no_barcode_reported.discard(num)
                 elif num not in self._no_barcode_reported:
@@ -293,7 +293,7 @@ class PylontechDataUpdateCoordinator(DataUpdateCoordinator[PylontechData]):
             # current stack (e.g. a phantom row from a corrupted reply). On the
             # first poll after a restart also sweep slots 1-16, because a repair
             # from an earlier session can outlive the in-memory module_info.
-            missing = repairs.stale_modules(
+            missing = issues.stale_modules(
                 modules,
                 self.module_info,
                 sweep_all_slots=not self._issues_swept,
@@ -301,7 +301,7 @@ class PylontechDataUpdateCoordinator(DataUpdateCoordinator[PylontechData]):
             self._issues_swept = True
             for num in missing:
                 ir.async_delete_issue(
-                    self.hass, DOMAIN, repairs.issue_id(self.config_entry.entry_id, num)
+                    self.hass, DOMAIN, issues.issue_id(self.config_entry.entry_id, num)
                 )
                 self._no_barcode_reported.discard(num)
 

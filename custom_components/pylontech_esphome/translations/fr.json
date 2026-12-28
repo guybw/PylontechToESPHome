@@ -1,0 +1,209 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ajouter une passerelle série Pylontech",
+        "description": "Choisissez le port série ESPHome relié à la console Pylontech et saisissez sa clé de chiffrement API. L'hôte et le port API sont repris de l'appareil ESPHome. Choisissez la saisie manuelle s'il n'apparaît pas.",
+        "data": {
+          "device": "Port série",
+          "encryption_key": "Clé de chiffrement API",
+          "create_dashboard": "Enregistrer un tableau de bord prêt à l'emploi"
+        },
+        "data_description": {
+          "encryption_key": "La `key` API de votre configuration ESPHome (pylontech_api_key dans secrets.yaml)",
+          "create_dashboard": "Enregistre un tableau de bord Pylontech (carte batterie, énergie, équilibrage et historique) sous forme de fichier YAML dans votre dossier de configuration, avec une notification expliquant comment l'ajouter."
+        }
+      },
+      "manual": {
+        "title": "Se connecter à la passerelle série Pylontech",
+        "description": "Indiquez l'appareil ESPHome qui exécute la passerelle serial_proxy. La clé de chiffrement est la `key` API de vos secrets ESPHome.",
+        "data": {
+          "host": "Hôte",
+          "encryption_key": "Clé de chiffrement API",
+          "port": "Port",
+          "proxy_name": "Nom du port série",
+          "create_dashboard": "Enregistrer un tableau de bord prêt à l'emploi"
+        },
+        "data_description": {
+          "create_dashboard": "Enregistre un tableau de bord Pylontech (carte batterie, énergie, équilibrage et historique) sous forme de fichier YAML dans votre dossier de configuration, avec une notification expliquant comment l'ajouter.",
+          "host": "Adresse IP ou nom d'hôte de l'ESP (par ex. 192.168.1.50)",
+          "port": "Port de l'API native ESPHome (6053 par défaut)",
+          "proxy_name": "Le `name:` du serial_proxy dans la configuration ESPHome"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Connexion impossible, ou le nom du port série est introuvable sur cet appareil.",
+      "unknown": "Erreur inattendue"
+    },
+    "abort": {
+      "already_configured": "Cet appareil est déjà configuré"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "scan_interval": "Intervalle d'interrogation (secondes)",
+          "cell_sensors": "Capteurs par cellule",
+          "sync_time": "Synchroniser l'horloge de la batterie",
+          "create_dashboard": "Enregistrer un tableau de bord prêt à l'emploi"
+        },
+        "data_description": {
+          "create_dashboard": "Enregistre le tableau de bord Pylontech sous forme de fichier YAML dans votre dossier de configuration lorsque vous cliquez sur Valider, avec une notification expliquant comment l'ajouter.",
+          "cell_sensors": "Ajoute un capteur de tension pour chaque cellule, ainsi qu'un capteur de cellule la plus faible et d'équilibrage par batterie. Envoie une commande 'bat N' supplémentaire par batterie à chaque interrogation.",
+          "sync_time": "Règle l'horloge de la batterie sur l'heure de Home Assistant à chaque connexion. N'affecte que l'horodatage des futurs journaux."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "soc": { "name": "État de charge" },
+      "soh": { "name": "État de santé" },
+      "voltage": { "name": "Tension" },
+      "current": { "name": "Courant" },
+      "power": { "name": "Puissance" },
+      "remaining_capacity": { "name": "Capacité restante" },
+      "full_charge_capacity": { "name": "Capacité à pleine charge" },
+      "cell_voltage_min": { "name": "Tension de cellule min" },
+      "cell_voltage_max": { "name": "Tension de cellule max" },
+      "cell_voltage_avg": { "name": "Tension de cellule moyenne" },
+      "cell_voltage_delta": { "name": "Écart de tension des cellules" },
+      "system_recommend_charge_voltage": { "name": "Tension de charge recommandée" },
+      "system_recommend_discharge_voltage": { "name": "Tension de décharge recommandée" },
+      "system_recommend_charge_current": { "name": "Courant de charge recommandé" },
+      "system_recommend_discharge_current": { "name": "Courant de décharge recommandé" },
+      "temperature_min": { "name": "Température min" },
+      "temperature_max": { "name": "Température max" },
+      "temperature_avg": { "name": "Température moyenne" },
+      "cell_temp_min": { "name": "Température de cellule min" },
+      "cell_temp_max": { "name": "Température de cellule max" },
+      "mos_temperature": { "name": "Température MOSFET" },
+      "modules_present": { "name": "Modules présents" },
+      "cycle_count": { "name": "Cycles de charge" },
+      "last_update": { "name": "Dernière mise à jour" },
+      "module_state": { "name": "État" },
+      "health": {
+        "name": "Santé des cellules",
+        "state": {
+          "healthy": "Bonne",
+          "pending": "En attente",
+          "degrading": "En dégradation",
+          "failed": "Défaillante",
+          "unknown": "Inconnue"
+        }
+      },
+      "cell_voltage": { "name": "Tension cellule {cell}" },
+      "weakest_cell": { "name": "Cellule la plus faible" },
+      "energy_charged": { "name": "Énergie chargée" },
+      "energy_discharged": { "name": "Énergie déchargée" },
+      "stored_energy": { "name": "Énergie stockée" },
+      "time_to_full": { "name": "Temps jusqu'à pleine charge" },
+      "time_to_empty": { "name": "Temps jusqu'à décharge complète" },
+      "balance_status": {
+        "name": "État d'équilibrage",
+        "state": {
+          "balanced": "Équilibrée",
+          "under_watch": "Sous surveillance",
+          "balance_recommended": "Équilibrage recommandé",
+          "weak_cell_suspected": "Cellule faible suspectée"
+        }
+      },
+      "balance_score": { "name": "Score d'équilibrage" },
+      "last_full_charge": { "name": "Dernière charge complète" },
+      "error_code": { "name": "Code d'erreur" },
+      "force_balance": {
+        "name": "Équilibrage forcé",
+        "state": {
+          "idle": "Inactif",
+          "charging": "En attente de pleine charge",
+          "holding": "Maintien à pleine charge",
+          "balanced": "Cellules équilibrées",
+          "good_progress": "Bonne progression",
+          "cell_behind": "Une cellule reste en retard",
+          "timed_out": "Délai dépassé"
+        }
+      }
+    },
+    "binary_sensor": {
+      "charging": { "name": "En charge" },
+      "problem": { "name": "Problème" },
+      "balancing": { "name": "Équilibrage" },
+      "voltage_alarm": { "name": "Alarme de tension" },
+      "current_alarm": { "name": "Alarme de courant" },
+      "temperature_alarm": { "name": "Alarme de température" }
+    }
+  },
+  "issues": {
+    "no_barcode": {
+      "title": "La batterie {module} n'a pas de numéro de série",
+      "description": "La batterie {module} indique un numéro de série (code-barres) vide. Un module sans numéro de série empêche la batterie maître de communiquer avec les modules suivants de la pile, qui peuvent alors disparaître. Faites réécrire le numéro de série dans le module (Pylontech ou votre installateur peut le faire avec BatteryView), puis redémarrez Home Assistant."
+    }
+  },
+  "services": {
+    "get_log": {
+      "name": "Lire le journal",
+      "description": "Lit les enregistrements récents du journal d'événements ou d'historique de la batterie.",
+      "fields": {
+        "source": {
+          "name": "Source",
+          "description": "Journal à lire : 'event' (défauts/changements d'état) ou 'history' (relevés périodiques)."
+        },
+        "count": {
+          "name": "Nombre",
+          "description": "Nombre d'enregistrements récents à renvoyer (1-50)."
+        },
+        "config_entry_id": {
+          "name": "Entrée de configuration",
+          "description": "Pile Pylontech à interroger (nécessaire uniquement s'il y en a plusieurs)."
+        }
+      }
+    },
+    "set_time": {
+      "name": "Régler l'horloge de la batterie",
+      "description": "Règle l'horloge de la batterie. N'affecte que l'horodatage des futurs journaux.",
+      "fields": {
+        "datetime": {
+          "name": "Date et heure",
+          "description": "Heure à régler. Par défaut, l'heure actuelle de Home Assistant."
+        },
+        "config_entry_id": {
+          "name": "Entrée de configuration",
+          "description": "Pile Pylontech à régler (nécessaire uniquement s'il y en a plusieurs)."
+        }
+      }
+    },
+    "wake": {
+      "name": "Réveiller la batterie",
+      "description": "Envoie la trame de réveil à 1200 bauds dont certaines batteries ont besoin pour répondre après une mise hors tension complète, puis repasse à 115200.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entrée de configuration",
+          "description": "Pile Pylontech à réveiller (nécessaire uniquement s'il y en a plusieurs)."
+        }
+      }
+    },
+    "start_balance": {
+      "name": "Démarrer l'équilibrage forcé",
+      "description": "Démarre une session d'équilibrage forcé : dès que la pile atteint 98 %, elle chronomètre un maintien de deux heures à pleine charge et indique l'écart des cellules avant et après sur le capteur Équilibrage forcé. Elle ne pilote pas votre onduleur : vous (ou une automatisation) devez charger la pile à 100 % et l'y maintenir.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entrée de configuration",
+          "description": "Pile Pylontech à équilibrer (nécessaire uniquement s'il y en a plusieurs)."
+        }
+      }
+    },
+    "stop_balance": {
+      "name": "Arrêter l'équilibrage forcé",
+      "description": "Abandonne la session d'équilibrage forcé et remet le capteur Équilibrage forcé à inactif.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entrée de configuration",
+          "description": "Pile Pylontech concernée (nécessaire uniquement s'il y en a plusieurs)."
+        }
+      }
+    }
+  }
+}
